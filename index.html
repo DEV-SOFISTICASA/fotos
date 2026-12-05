@@ -15,5 +15,28 @@
 </head>
 <body>
 <iframe credentialless src="https://script.google.com/macros/s/AKfycbwSdSl19RVtmRUdWSNqa_9lKPYpu8o-C0KopSn3Nh1V3lhSQrjcIMD1ed62hsCCU-vdHA/exec" title="Fotos IA - Cadastro"></iframe>
+<script>
+/* Guarda o login e a tarefa do app aqui na página do atalho (que não se apaga),
+   porque o app roda dentro de um quadro cujo armazenamento pode ser apagado ao fechar. */
+(function () {
+  var ORIGEM = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;
+  var CHAVES = ['fia.quem', 'fia.codigo', 'fia.tarefa', 'fia.sens'];
+  function gravar(k, v) {
+    try { localStorage.setItem(k, v); }
+    catch (e) { // cheio: guarda a tarefa sem as miniaturas
+      try { var t = JSON.parse(v); (t && t.enviados || []).forEach(function (x) { x.thumb = ''; }); (t && t.modelos || []).forEach(function (m) { m.thumb = ''; }); localStorage.setItem(k, JSON.stringify(t)); } catch (e2) {}
+    }
+  }
+  window.addEventListener('message', function (ev) {
+    if (!ORIGEM.test(ev.origin)) return;
+    var m = ev.data || {};
+    if (m.fia === 'pedir') {
+      var d = {}; CHAVES.forEach(function (k) { var v = localStorage.getItem(k); if (v != null) d[k] = v; });
+      ev.source.postMessage({ fia: 'dados', d: d }, ev.origin);
+    } else if (m.fia === 'set' && CHAVES.indexOf(m.k) >= 0) gravar(m.k, String(m.v));
+    else if (m.fia === 'del' && CHAVES.indexOf(m.k) >= 0) localStorage.removeItem(m.k);
+  });
+})();
+</script>
 </body>
 </html>
